@@ -16,7 +16,7 @@ const isTextOverflowing = (text, maxWidth) => {
   elem.style.position = 'absolute';
   elem.style.left = '-9999px';
   elem.style.whiteSpace = 'nowrap';
-  elem.innerHTML = text;
+  elem.textContent = text;
 
   document.body.appendChild(elem);
   const result = elem.clientWidth;

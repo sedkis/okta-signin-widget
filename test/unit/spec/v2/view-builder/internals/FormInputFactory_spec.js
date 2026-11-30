@@ -1138,4 +1138,42 @@ describe('v2/view-builder/internals/FormInputFactory', function() {
     // make sure input parameter is not mutated.
     expect(opt).toEqual(input);
   });
+
+  describe('createIdpButtons', function() {
+    const payload = '<img src=x onerror="window.__xss=1">';
+    let appendChildSpy;
+
+    beforeEach(function() {
+      delete window.__xss;
+      appendChildSpy = jest.spyOn(document.body, 'appendChild');
+    });
+
+    afterEach(function() {
+      appendChildSpy.mockRestore();
+      delete window.__xss;
+    });
+
+    it('does not parse custom idp names as HTML when measuring button width', function() {
+      const appState = {
+        get: () => [{
+          name: 'redirect-idp',
+          type: 'OIDC',
+          idp: { id: 'idp-id', name: payload },
+          href: 'http://localhost/sso/idps/idp-id',
+        }],
+      };
+
+      const buttons = FormInputFactory.createIdpButtons({ settings: {}, appState });
+
+      expect(buttons.length).toBe(1);
+      expect(buttons[0].title).toBe(`Sign in with ${payload}`);
+      const measured = appendChildSpy.mock.calls.map(([elem]) => elem);
+      expect(measured.length).toBe(1);
+      expect(measured[0].children.length).toBe(0);
+      expect(measured[0].querySelector('img')).toBeNull();
+      expect(measured[0].textContent).toBe(`Sign in with ${payload}`);
+      expect(document.querySelector('img[src="x"]')).toBeNull();
+      expect(window.__xss).toBeUndefined();
+    });
+  });
 });
